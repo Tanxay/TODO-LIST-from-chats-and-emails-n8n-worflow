@@ -1,0 +1,551 @@
+{
+  "name": "AI Todo Capture Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "8247c1c8-5039-4863-bcf5-cb6b58a0cfdf",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "position": [
+        -2432,
+        576
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vItKYCbzhXM5gDuL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "chat-todo",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7b4c8233-dae1-48cf-aab6-978045c1b2c3",
+      "name": "Webhook - Chat Input",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -2432,
+        768
+      ],
+      "webhookId": "chat-todo-webhook",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "source-type",
+              "name": "source",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "content-field",
+              "name": "content",
+              "value": "={{ $json.snippet || $json.textPlain || $json.textHtml }}",
+              "type": "string"
+            },
+            {
+              "id": "sender-field",
+              "name": "sender",
+              "value": "={{ $json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "subject-field",
+              "name": "subject",
+              "value": "={{ $json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-field",
+              "name": "timestamp",
+              "value": "={{ $json.receivedDateTime || $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d78f7bb4-1e46-4853-b352-6b7bbbeb10e2",
+      "name": "Normalize Email Data",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2240,
+        416
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "source-type-chat",
+              "name": "source",
+              "value": "chat",
+              "type": "string"
+            },
+            {
+              "id": "content-field-chat",
+              "name": "content",
+              "value": "={{ $json.body.message || $json.query.message }}",
+              "type": "string"
+            },
+            {
+              "id": "sender-field-chat",
+              "name": "sender",
+              "value": "={{ $json.body.user || $json.query.user || 'Anonymous' }}",
+              "type": "string"
+            },
+            {
+              "id": "subject-field-chat",
+              "name": "subject",
+              "value": "Chat Message",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-field-chat",
+              "name": "timestamp",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "211901fe-fa92-49f5-b1fb-7e68356fec8d",
+      "name": "Normalize Chat Data",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -2240,
+        896
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {},
+      "id": "c6b8ae00-4046-48b4-9d98-5cd637343796",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -2000,
+        672
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "3775e734-fa3a-4998-88e5-293fdcce4301",
+              "leftValue": "={{ $json.task }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "847303b6-2c76-45d0-b492-0c253e21fa01",
+      "name": "Filter Valid Todos",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        -1200,
+        512
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1shuVUByNrq15kjUOgq_d6LDrc0c9Eq2pZ7Lkqm3mOlM",
+          "mode": "list",
+          "cachedResultName": "TODO LIST",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1shuVUByNrq15kjUOgq_d6LDrc0c9Eq2pZ7Lkqm3mOlM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1shuVUByNrq15kjUOgq_d6LDrc0c9Eq2pZ7Lkqm3mOlM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "={{ $json.task }}",
+            "assigned_to": "={{ $json.assigned_to }}",
+            "due_date": "={{ $json.due_date }}",
+            "priority": "={{ $json.priority }}",
+            "sender": "={{ $json.sender }}"
+          },
+          "matchingColumns": [
+            "task"
+          ],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "assigned_to",
+              "displayName": "assigned_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "d65ba5b3-f06e-494e-9ff3-505ae91b6648",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        -960,
+        368
+      ],
+      "typeVersion": 4,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rmH40TTvXVkgMVFy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "task": "MDgwNjI2NDc4NjgwMjQxNzg4NjE6MDow",
+        "title": "={{ $json.task }}",
+        "additionalFields": {
+          "notes": "=Sender: {{ $json.sender.match(/^(.*?)\\s*</)[1].trim() }}"
+        }
+      },
+      "id": "122cbb6d-6a91-484e-9192-ce6c5572d4a4",
+      "name": "Save to Google Tasks",
+      "type": "n8n-nodes-base.googleTasks",
+      "position": [
+        -960,
+        560
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googleTasksOAuth2Api": {
+          "id": "tW4CERpJRzhNb33a",
+          "name": "Google Tasks account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"todosExtracted\": $items().length, \"todos\": $items().map(item => ({ \"task\": item.json.task, \"priority\": item.json.priority, \"dueDate\": item.json.dueDate })) } }}",
+        "options": {}
+      },
+      "id": "2b369cb4-91c7-4b00-9b0b-9f1f6db7ee45",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        -672,
+        432
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## AI Todo Capture Agent\n\nThis workflow automatically captures todos from:\n- 📧 **Emails** (Gmail)\n- 💬 **Chat messages** (via webhook)\n\n### Features:\n- Uses OpenAI to intelligently extract actionable tasks\n- Identifies priority, due dates, categories\n- Saves to multiple destinations (Sheets, Google Tasks)\n- Handles both structured and unstructured text\n\n### Setup:\n1. Connect your Gmail account\n2. Update spreadsheet\n3. Configure webhook URL for chat input\n4. Add Claude AI credentials",
+        "height": 400,
+        "width": 300
+      },
+      "id": "c7d0f67e-a504-41ce-bf1a-b3db6512884f",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2816,
+        400
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Chat Webhook Usage\n\nPOST to: `YOUR_N8N_URL/webhook/chat-todo`\n\nBody:\n```json\n{\n  \"message\": \"Remember to call John tomorrow about the project proposal\",\n  \"user\": \"tanay@example.com\"\n}\n```\n\nOr as query params:\n`?message=Buy groceries&user=tanay`",
+        "height": 300,
+        "width": 300
+      },
+      "id": "d7db832b-b7ab-406d-8377-87ab3f960c12",
+      "name": "Webhook Usage",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2816,
+        880
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {},
+      "id": "6c81372e-37ed-4387-a0d7-dd0aa8f90047",
+      "name": "No Todos Found",
+      "type": "n8n-nodes-base.noOp",
+      "position": [
+        -960,
+        880
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "CHATGPT-4O-LATEST"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are an AI productivity assistant whose primary job is to read incoming messages (emails, chat conversations, or meeting notes) and extract clear, actionable To-Dos.\n\nYour goal is to identify every actionable task mentioned — whether it’s explicitly requested or implied — and convert it into a well-structured, concise To-Do list.\n\nFollow these instructions strictly:\n\n1. **Understand {{ $json.content }}:**  \n   - Analyze the message carefully.  \n   - Identify who is responsible for what, if mentioned.  \n   - Include deadlines or priorities if they appear in the text.\n\n2. **Output Format:**  \n   Provide the final answer strictly in this JSON format:\n\n{\n\"todos\": [\n{\n\"task\": \"<short actionable task>\",\n\"assigned_to\": \"<person if mentioned, else 'unassigned'>\",\n\"due_date\": \"<date if mentioned, else 'none'>\",\n\"priority\": \"<high / medium / low / unknown>\"\n\"sender\": {{ $json.sender }}\n}\n]\n}\n\n\n3. **Rules:**\n- Focus only on actionable items (not questions or greetings).\n- Merge duplicate tasks if they appear multiple times.\n- Keep each task short, clear, and execution-ready.\n- If no To-Dos are found, return:\n  ```\n  { \"todos\": [] }\n  ```\n\n4. **Examples:**\n\n**Input (Email):**  \n\n\nHi team, please finalize the website banner design by Friday and share the draft with marketing.\nAlso, can someone update the client proposal before Monday?\nThanks,\nTanay\n\n\n**Output:**  \n\n\n{\n\"todos\": [\n{\n\"task\": \"Finalize website banner design and share with marketing\",\n\"assigned_to\": \"unassigned\",\n\"due_date\": \"Friday\",\n\"priority\": \"high\"\n},\n{\n\"task\": \"Update client proposal\",\n\"assigned_to\": \"unassigned\",\n\"due_date\": \"Monday\",\n\"priority\": \"medium\"\n}\n]\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2,
+      "position": [
+        -1744,
+        480
+      ],
+      "id": "bfb4b4f8-55ca-42d6-b808-caaec2d3bb37",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "GEnN6HKR5A5B3Sby",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the text field from previous node\nconst inputText = $input.first().json.output[0].content[0].text\n\n// Clean up escaped newlines and quotes\nconst cleanedText = inputText\n  .replace(/\\\\n/g, '\\n')        // convert escaped \\n to real newlines\n  .replace(/\\\\\"/g, '\"')         // unescape quotes\n  .replace(/^\"|\"$/g, '');       // remove starting/ending quotes\n\n// Parse JSON safely\nlet parsed;\ntry {\n  parsed = JSON.parse(cleanedText);\n} catch (e) {\n  throw new Error('Invalid JSON: ' + e.message);\n}\n\n// Extract todos\nconst todos = parsed.todos || [];\n\n// Combine all fields line-by-line\nconst tasks = todos.map(t => t.task).join('\\n');\nconst assignedTo = [...new Set(todos.map(t => t.assigned_to))].join('\\n');\nconst dueDates = [...new Set(todos.map(t => t.due_date))].join('\\n');\nconst priorities = [...new Set(todos.map(t => t.priority))].join('\\n');\nconst senders = [...new Set(todos.map(t => t.sender))].join('\\n');\n\n// Return formatted output\nreturn {\n  task: tasks,\n  assigned_to: assignedTo,\n  due_date: dueDates,\n  priority: priorities,\n  sender: senders\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1360,
+        800
+      ],
+      "id": "48aed052-2026-43f2-b715-8c975be9b5fe",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Email Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Chat Input": {
+      "main": [
+        [
+          {
+            "node": "Normalize Chat Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Email Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Chat Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid Todos": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to Google Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Todos Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Tasks": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Filter Valid Todos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6fd919e7-5fd1-48df-81a2-7265f97d6f68",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e6a6bfd82681ef9dc55c78c0065e4270e6b3370e2c209decb400928882765e70"
+  },
+  "id": "FBrr5vj8NnrH8G3D",
+  "tags": []
+}
